@@ -131,7 +131,8 @@
     }
 
     input[type="text"],
-    input[type="tel"] {
+    input[type="tel"],
+    input[type="email"] {
       width: 100%;
       border: 1px solid var(--border-strong);
       background: var(--bg-surface);
@@ -473,14 +474,20 @@
           </div>
         </div>
 
-        <div id="coordinatorFieldsRow" class="grid-2">
-          <div class="field">
-            <label for="coordinatorName">אחראית רשימה</label>
-            <input id="coordinatorName" type="text" placeholder="שם האחראית" oninput="refreshMotherShareLink()" />
+        <div id="coordinatorFieldsRow" class="space-y-coord">
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="field">
+              <label for="coordinatorName">אחראית רשימה</label>
+              <input id="coordinatorName" type="text" placeholder="שם האחראית" oninput="onCoordinatorInput()" />
+            </div>
+            <div class="field">
+              <label for="coordinatorPhone">טלפון אחראית</label>
+              <input id="coordinatorPhone" type="tel" class="ltr-input" placeholder="050-0000000" oninput="onCoordinatorInput()" />
+            </div>
           </div>
           <div class="field">
-            <label for="coordinatorPhone">טלפון אחראית</label>
-            <input id="coordinatorPhone" type="tel" class="ltr-input" placeholder="050-0000000" oninput="refreshMotherShareLink()" />
+            <label for="coordinatorEmail">מייל אחראית (לקבלת הקישור כשהיולדת ממלאת)</label>
+            <input id="coordinatorEmail" type="email" class="ltr-input" placeholder="name@gmail.com" oninput="onCoordinatorInput()" />
           </div>
         </div>
       </div>
@@ -698,9 +705,25 @@
       q.set("mode", "mother");
       const cn = document.getElementById("coordinatorName").value.trim();
       const cp = document.getElementById("coordinatorPhone").value.trim();
+      const ce = document.getElementById("coordinatorEmail").value.trim();
       if (cn) q.set("cn", cn);
       if (cp) q.set("cp", cp);
+      if (ce) q.set("ce", ce);
       return base + "?" + q.toString();
+    }
+
+    function saveCoordinatorLocal() {
+      if (isMotherMode) return;
+      try {
+        localStorage.setItem("yoldot_coord_name", document.getElementById("coordinatorName").value.trim());
+        localStorage.setItem("yoldot_coord_phone", document.getElementById("coordinatorPhone").value.trim());
+        localStorage.setItem("yoldot_coord_email", document.getElementById("coordinatorEmail").value.trim());
+      } catch (err) {}
+    }
+
+    function onCoordinatorInput() {
+      saveCoordinatorLocal();
+      refreshMotherShareLink();
     }
 
     function refreshMotherShareLink() {
@@ -747,13 +770,9 @@
 
       const coordName = document.getElementById("coordinatorName").value.trim();
       const coordPhone = document.getElementById("coordinatorPhone").value.trim();
+      const coordEmail = document.getElementById("coordinatorEmail").value.trim();
 
-      if (!isMotherMode) {
-        try {
-          localStorage.setItem("yoldot_coord_name", coordName);
-          localStorage.setItem("yoldot_coord_phone", coordPhone);
-        } catch (err) {}
-      }
+      saveCoordinatorLocal();
 
       const payload = {
         fillerRole: state.fillerRole,
@@ -774,6 +793,7 @@
         partnerPhone: document.getElementById("partnerPhone").value.trim(),
         coordinatorName: coordName,
         coordinatorPhone: coordPhone,
+        coordinatorEmail: coordEmail,
         selectedDates: Array.from(state.selectedDates).sort(),
         shabbatMode: state.shabbatMode
       };
@@ -876,12 +896,15 @@
         document.getElementById("submitBtn").textContent = "שליחת הפרטים לאחראיות";
         if (params.get("cn")) document.getElementById("coordinatorName").value = params.get("cn");
         if (params.get("cp")) document.getElementById("coordinatorPhone").value = params.get("cp");
+        if (params.get("ce")) document.getElementById("coordinatorEmail").value = params.get("ce");
       } else {
         try {
           const savedName = localStorage.getItem("yoldot_coord_name");
           const savedPhone = localStorage.getItem("yoldot_coord_phone");
+          const savedEmail = localStorage.getItem("yoldot_coord_email");
           if (savedName) document.getElementById("coordinatorName").value = savedName;
           if (savedPhone) document.getElementById("coordinatorPhone").value = savedPhone;
+          if (savedEmail) document.getElementById("coordinatorEmail").value = savedEmail;
         } catch (e) {}
         refreshMotherShareLink();
       }

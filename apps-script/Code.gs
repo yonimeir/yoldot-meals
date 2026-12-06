@@ -179,17 +179,35 @@ function createMealSheet(payload) {
     url;
 
   const coordName = String(payload.coordinatorName || "").trim();
+  const coordinatorEmail = String(payload.coordinatorEmail || "").trim();
 
-  // במצב יולדת: שולחים התראה למנהלות עם הקישור, ולא מחזירים את הקישור ליולדת
+  if (coordinatorEmail && coordinatorEmail.indexOf("@") !== -1) {
+    try {
+      newFile.addEditor(coordinatorEmail);
+    } catch (e) {
+      // ממשיכים גם אם לא ניתן להוסיף עורך (למשל כתובת לא-Google)
+    }
+  }
+
+  // במצב יולדת: שולחים התראה לאחראית עם הקישור, ולא מחזירים את הקישור ליולדת
   if (fillerRole === "mother") {
-    notifyCoordinatorsByEmail_(parentsNames, babyText, url, openSummary, whatsappGroupText);
+    notifyCoordinatorsByEmail_(
+      parentsNames,
+      babyText,
+      url,
+      openSummary,
+      whatsappGroupText,
+      coordinatorEmail
+    );
 
     const whatsappCoordinatorText =
       "היי" +
       (coordName ? " " + coordName : "") +
       ", מילאתי את השאלון לארוחות עבור " +
       parentsNames +
-      "! הגיליון החדש כבר מוכן אצלך ב-Drive.";
+      (coordinatorEmail && coordinatorEmail.indexOf("@") !== -1
+        ? "! הקישור לגיליון החדש נשלח אלייך למייל."
+        : "! הגיליון החדש כבר מוכן ב-Drive.");
 
     return {
       ok: true,
@@ -210,9 +228,30 @@ function createMealSheet(payload) {
   };
 }
 
-function notifyCoordinatorsByEmail_(parentsNames, babyText, sheetUrl, openSummary, whatsappGroupText) {
+function notifyCoordinatorsByEmail_(
+  parentsNames,
+  babyText,
+  sheetUrl,
+  openSummary,
+  whatsappGroupText,
+  coordinatorEmail
+) {
   try {
-    let recipients = String(NOTIFY_EMAILS || "").trim();
+    const rawList = [];
+    if (coordinatorEmail && coordinatorEmail.indexOf("@") !== -1) {
+      rawList.push(coordinatorEmail);
+    }
+    if (String(NOTIFY_EMAILS || "").trim()) {
+      String(NOTIFY_EMAILS)
+        .split(",")
+        .forEach(function (item) {
+          const clean = item.trim();
+          if (clean && clean.indexOf("@") !== -1) rawList.push(clean);
+        });
+    }
+
+    const unique = Array.from(new Set(rawList));
+    let recipients = unique.join(",");
     if (!recipients) {
       recipients = Session.getEffectiveUser().getEmail();
     }
