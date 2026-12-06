@@ -364,17 +364,40 @@
       <h1 class="title" id="pageTitle">פתיחת טבלת ארוחות ליולדת</h1>
     </div>
 
-    <!-- שורה מהירה לאחראית לשליחת השאלון ליולדת -->
-    <div id="shareMotherBar" class="share-mother-bar">
-      <span style="font-weight:600;">רוצה שהיולדת תמלא בעצמה?</span>
+    <!-- כרטיס אחראית עליון: פרטי האחראית + שליחת שאלון ליולדת -->
+    <div id="coordinatorTopCard" class="card" style="background:var(--bg-subtle);">
+      <div style="font-family:'Rubik',sans-serif; font-size:15px; font-weight:700; margin-bottom:10px;">
+        1. פרטי האחראית ושליחת שאלון ליולדת
+      </div>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field">
+          <label for="coordinatorName">שם האחראית *</label>
+          <input id="coordinatorName" type="text" placeholder="השם שלך" oninput="onCoordinatorInput()" />
+        </div>
+        <div class="field">
+          <label for="coordinatorPhone">טלפון אחראית</label>
+          <input id="coordinatorPhone" type="tel" class="ltr-input" placeholder="050-0000000" oninput="onCoordinatorInput()" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="coordinatorEmail">המייל שלך (לקבלת הקישור לגיליון כשהיולדת ממלאת) *</label>
+        <input id="coordinatorEmail" type="email" class="ltr-input" placeholder="name@gmail.com" oninput="onCoordinatorInput()" />
+      </div>
+
+      <div id="coordErrorBox" class="error-box hidden"></div>
+
       <div class="share-mother-actions">
-        <a id="sendMotherWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="mini-btn mini-btn-green">
-          שלחי שאלון בוואטסאפ
-        </a>
-        <button type="button" id="copyMotherLinkBtn" class="mini-btn" onclick="copyMotherUrl()">
+        <button type="button" id="sendMotherWaBtn" class="mini-btn mini-btn-green" style="padding:8px 13px; font-size:13px;" onclick="sendMotherWhatsApp()">
+          שלחי שאלון ליולדת בוואטסאפ
+        </button>
+        <button type="button" id="copyMotherLinkBtn" class="mini-btn" style="padding:8px 13px; font-size:13px;" onclick="copyMotherUrl()">
           העתקת קישור ליולדת
         </button>
       </div>
+    </div>
+
+    <div id="manualDivider" style="font-family:'Rubik',sans-serif; font-size:14px; font-weight:700; color:var(--text-secondary); margin:0 0 8px 0;">
+      2. או מלאי בעצמך וצרי גיליון מיד:
     </div>
 
     <form id="mealForm" onsubmit="submitForm(event)">
@@ -471,23 +494,6 @@
           <div class="field">
             <label for="partnerPhone">טלפון בן/בת זוג</label>
             <input id="partnerPhone" type="tel" class="ltr-input" placeholder="050-0000000" />
-          </div>
-        </div>
-
-        <div id="coordinatorFieldsRow" class="space-y-coord">
-          <div class="grid-2" style="margin-bottom:10px;">
-            <div class="field">
-              <label for="coordinatorName">אחראית רשימה</label>
-              <input id="coordinatorName" type="text" placeholder="שם האחראית" oninput="onCoordinatorInput()" />
-            </div>
-            <div class="field">
-              <label for="coordinatorPhone">טלפון אחראית</label>
-              <input id="coordinatorPhone" type="tel" class="ltr-input" placeholder="050-0000000" oninput="onCoordinatorInput()" />
-            </div>
-          </div>
-          <div class="field">
-            <label for="coordinatorEmail">מייל אחראית (לקבלת הקישור כשהיולדת ממלאת)</label>
-            <input id="coordinatorEmail" type="email" class="ltr-input" placeholder="name@gmail.com" oninput="onCoordinatorInput()" />
           </div>
         </div>
       </div>
@@ -721,24 +727,53 @@
       } catch (err) {}
     }
 
-    function onCoordinatorInput() {
-      saveCoordinatorLocal();
-      refreshMotherShareLink();
+    function showCoordError(msg) {
+      const box = document.getElementById("coordErrorBox");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+      } else {
+        box.classList.remove("hidden");
+        box.textContent = msg;
+      }
     }
 
-    function refreshMotherShareLink() {
-      if (isMotherMode) return;
+    function onCoordinatorInput() {
+      showCoordError("");
+      saveCoordinatorLocal();
+    }
+
+    function validateCoordinatorForShare() {
+      const cn = document.getElementById("coordinatorName").value.trim();
+      const ce = document.getElementById("coordinatorEmail").value.trim();
+      if (!cn) {
+        showCoordError("נא למלא קודם את שמך כדי שהיולדת תדע למי להחזיר תשובה.");
+        document.getElementById("coordinatorName").focus();
+        return false;
+      }
+      if (!ce || ce.indexOf("@") === -1 || ce.indexOf(".") === -1) {
+        showCoordError("נא למלא קודם כתובת מייל תקינה כדי שהקישור לגיליון יישלח אלייך כשהיולדת תסיים.");
+        document.getElementById("coordinatorEmail").focus();
+        return false;
+      }
+      showCoordError("");
+      saveCoordinatorLocal();
+      return true;
+    }
+
+    function sendMotherWhatsApp() {
+      if (!validateCoordinatorForShare()) return;
       const motherUrl = buildMotherUrl();
       const msg =
         "מזל טוב! 🤍\n" +
         "רוצים לפנק אתכם בארוחות ליולדת.\n" +
         "מלאו בבקשה בקישור הקצר מה נוח וטעים לכם ובאילו ימים תרצו ארוחות:\n" +
         motherUrl;
-      document.getElementById("sendMotherWaBtn").href =
-        "https://wa.me/?text=" + encodeURIComponent(msg);
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener,noreferrer");
     }
 
     function copyMotherUrl() {
+      if (!validateCoordinatorForShare()) return;
       const url = buildMotherUrl();
       navigator.clipboard.writeText(url).then(function () {
         const btn = document.getElementById("copyMotherLinkBtn");
@@ -820,7 +855,8 @@
           }
 
           document.getElementById("mealForm").classList.add("hidden");
-          document.getElementById("shareMotherBar").classList.add("hidden");
+          document.getElementById("coordinatorTopCard").classList.add("hidden");
+          document.getElementById("manualDivider").classList.add("hidden");
           document.getElementById("successCard").classList.remove("hidden");
 
           const openLink = document.getElementById("openSheetLink");
@@ -879,7 +915,10 @@
     function resetForNew() {
       document.getElementById("successCard").classList.add("hidden");
       document.getElementById("mealForm").classList.remove("hidden");
-      if (!isMotherMode) document.getElementById("shareMotherBar").classList.remove("hidden");
+      if (!isMotherMode) {
+        document.getElementById("coordinatorTopCard").classList.remove("hidden");
+        document.getElementById("manualDivider").classList.remove("hidden");
+      }
       document.getElementById("parentsNames").value = "";
       state.selectedDates.clear();
       renderCalendar();
@@ -890,8 +929,8 @@
 
       if (isMotherMode) {
         document.getElementById("pageTitle").textContent = "מזל טוב! שאלון ארוחות ליולדת";
-        document.getElementById("shareMotherBar").classList.add("hidden");
-        document.getElementById("coordinatorFieldsRow").classList.add("hidden");
+        document.getElementById("coordinatorTopCard").classList.add("hidden");
+        document.getElementById("manualDivider").classList.add("hidden");
         document.getElementById("shabbatModeGroup").classList.add("hidden");
         document.getElementById("submitBtn").textContent = "שליחת הפרטים לאחראיות";
         if (params.get("cn")) document.getElementById("coordinatorName").value = params.get("cn");
@@ -906,7 +945,6 @@
           if (savedPhone) document.getElementById("coordinatorPhone").value = savedPhone;
           if (savedEmail) document.getElementById("coordinatorEmail").value = savedEmail;
         } catch (e) {}
-        refreshMotherShareLink();
       }
     })();
   </script>
